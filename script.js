@@ -56,7 +56,7 @@ fileInput.addEventListener('change', e => {
 cancelBtn.addEventListener('click', () => {
   if (processing) {
     cancelled = true;
-    status.textContent = '❌ Conversion cancelled by user.';
+    status.textContent = 'Conversion cancelled by user.';
   }
 });
 
@@ -85,11 +85,11 @@ async function convertFiles(files) {
       if (!cancelled) {
         const fileName = getOutputFilename(validFiles[0]);
         autoDownloadBlob(blob, fileName);
-        status.textContent = '✅ File converted and downloaded!';
+        status.textContent = 'File converted and downloaded!';
       }
     } catch (err) {
       console.error(err);
-      if (!cancelled) status.textContent = '❌ Error converting file.';
+      if (!cancelled) status.textContent = 'Error converting file.';
     }
     resetAfterDelay();
   } else {
@@ -115,7 +115,7 @@ async function convertFiles(files) {
       status.textContent = 'Packaging into ZIP...';
       const zipBlob = await zip.generateAsync({ type: 'blob' });
       autoDownloadBlob(zipBlob, `converted_images_${Date.now()}.zip`);
-      status.textContent = '✅ All files converted and downloaded!';
+      status.textContent = 'All files converted and downloaded!';
     }
     resetAfterDelay();
   }
