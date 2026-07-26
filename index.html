@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HEIC / WEBP Converter</title>
+  <title>HEIC / WEBP / PSD Converter</title>
   <script src="heic2any.min.js"></script>
   <script src="jszip.min.js"></script>
   <script src="tailwindcss.min.js"></script>
@@ -12,19 +12,36 @@
 <body class="min-h-screen bg-gray-100 flex flex-col items-center justify-center p-6">
 
   <div class="bg-white shadow-lg rounded-2xl p-6 w-full max-w-lg">
-    <h1 class="text-2xl font-bold text-center mb-4">HEIC / WEBP Converter</h1>
+    <h1 class="text-2xl font-bold text-center mb-4">HEIC / WEBP / PSD Converter</h1>
 
     <!-- Output format -->
     <div class="flex justify-center gap-6 mb-4">
       <label class="flex items-center gap-2 cursor-pointer">
-        <input type="radio" name="format" value="image/png" checked class="text-blue-600 focus:ring-blue-500">
+        <input type="radio" name="format" value="image/png" class="text-blue-600 focus:ring-blue-500">
         <span>PNG</span>
       </label>
       <label class="flex items-center gap-2 cursor-pointer">
-        <input type="radio" name="format" value="image/jpeg" class="text-blue-600 focus:ring-blue-500">
+        <input type="radio" name="format" value="image/jpeg" checked class="text-blue-600 focus:ring-blue-500">
         <span>JPG</span>
       </label>
     </div>
+
+
+<div class="flex flex-col mb-3 px-16">
+    <label for="jpgQuality" class="text-sm text-gray-600">
+        JPG Quality
+        <span id="jpgQualityValue">80%</span>
+    </label>
+
+    <input
+        type="range"
+        id="jpgQuality"
+        min="0"
+        max="100"
+        value="80"
+        class="w-full"
+    >
+</div>
 
     <!-- Resize inputs -->
     <div class="flex gap-4 justify-center mb-4">
@@ -41,7 +58,7 @@
     <!-- Dropzone -->
     <div id="dropzone"
       class="border-2 border-dashed border-gray-300 rounded-xl p-8 text-center cursor-pointer hover:border-blue-400 transition">
-      <p class="text-gray-500 mb-2">Drop your .heic or .webp files here</p>
+      <p class="text-gray-500 mb-2">Drop your .heic, .webp or .psd files here</p>
       <p class="text-sm text-gray-400">or click to browse</p>
       <input id="fileInput" type="file" accept=".heic,.webp" multiple class="hidden" />
       <p class="text-sm text-gray-400 mt-2">(uploading a jpg will convet to png and vice versa)</p>
@@ -62,6 +79,6 @@
     <p id="status" class="text-center mt-4 text-gray-600 text-sm"></p>
   </div>
 
-<script src="script.js"></script>
+<script type="module" src="script.js"></script>
 </body>
 </html>

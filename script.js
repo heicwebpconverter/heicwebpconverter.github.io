@@ -1,3 +1,4 @@
+import { readPsd } from "https://cdn.jsdelivr.net/npm/ag-psd/+esm";
 const dropzone = document.getElementById('dropzone');
 const fileInput = document.getElementById('fileInput');
 const status = document.getElementById('status');
@@ -7,7 +8,14 @@ const progressBar = document.getElementById('progress-bar');
 const widthInput = document.getElementById('widthInput');
 const heightInput = document.getElementById('heightInput');
 const cancelBtn = document.getElementById('cancelBtn');
+const jpgQuality = document.getElementById("jpgQuality");
+const jpgQualityValue = document.getElementById("jpgQualityValue");
+jpgQuality.addEventListener("input", () => {
 
+    jpgQualityValue.textContent =
+        `${jpgQuality.value}%`;
+
+});
 let processing = false;
 let cancelled = false;
 
@@ -62,7 +70,7 @@ cancelBtn.addEventListener('click', () => {
 
 async function convertFiles(files) {
   const validFiles = files.filter(f =>
-    /\.(heic|webp|png|jpe?g)$/i.test(f.name)
+    /\.(heic|webp|png|jpe?g|psd)$/i.test(f.name)
   );
 
   if (!validFiles.length) {
@@ -121,56 +129,141 @@ async function convertFiles(files) {
   }
 }
 
-// Determine the output format and extension automatically
+// Determine the output format and extension based on radio button selection
 function determineTargetFormat(file) {
-  const lower = file.name.toLowerCase();
-  if (lower.endsWith('.png')) return 'image/jpeg';
-  if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/png';
-  if (lower.endsWith('.heic') || lower.endsWith('.webp')) return 'image/png';
-  return 'image/png';
+
+    const ext = file.name
+        .split(".")
+        .pop()
+        .toLowerCase();
+
+
+    switch (ext) {
+
+        case "png":
+            return "image/jpeg";
+
+        case "jpg":
+        case "jpeg":
+            return "image/png";
+
+        case "heic":
+        case "webp":
+        case "psd":
+            return document.querySelector(
+                'input[name="format"]:checked'
+            ).value;
+
+        default:
+            return "image/png";
+    }
 }
 
 function getOutputFilename(file) {
-  const lower = file.name.toLowerCase();
-  if (lower.endsWith('.png')) return file.name.replace(/\.png$/i, '.jpg');
-  if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return file.name.replace(/\.jpe?g$/i, '.png');
-  if (lower.endsWith('.heic') || lower.endsWith('.webp')) return file.name.replace(/\.(heic|webp)$/i, '.png');
-  return file.name + '.png';
+
+    const base = file.name.replace(
+        /\.[^/.]+$/,
+        ""
+    );
+
+    const format = determineTargetFormat(file);
+
+    return `${base}.${format === "image/jpeg" ? "jpg" : "png"}`;
 }
 
 async function convertSingleFile(file) {
-  const format = determineTargetFormat(file);
+
+  const lower = file.name.toLowerCase();
+
   let img;
 
-  if (file.name.toLowerCase().endsWith('.heic')) {
-    const heicBlob = await heic2any({ blob: file, toType: 'image/png', quality: 1 });
-    img = await loadImage(URL.createObjectURL(heicBlob));
-  } else {
-    img = await loadImage(URL.createObjectURL(file));
+  if (lower.endsWith(".heic")) {
+
+    const heicBlob = await heic2any({
+      blob: file,
+      toType: "image/png",
+      quality: 1
+    });
+
+    img = await loadImage(
+      URL.createObjectURL(heicBlob)
+    );
+
+  } 
+  else if (lower.endsWith(".psd")) {
+
+    img = await loadPSD(file);
+
+  }
+  else {
+
+    img = await loadImage(
+      URL.createObjectURL(file)
+    );
+
   }
 
   const originalWidth = img.width;
   const originalHeight = img.height;
 
-  const maxWidth = widthInput.value ? parseInt(widthInput.value) : originalWidth;
-  const maxHeight = heightInput.value ? parseInt(heightInput.value) : originalHeight;
+  const maxWidth = widthInput.value
+    ? parseInt(widthInput.value)
+    : originalWidth;
 
-  const scale = Math.min(maxWidth / originalWidth, maxHeight / originalHeight, 1);
-  const targetWidth = Math.round(originalWidth * scale);
-  const targetHeight = Math.round(originalHeight * scale);
+  const maxHeight = heightInput.value
+    ? parseInt(heightInput.value)
+    : originalHeight;
 
-  return resizeAndConvert(img, targetWidth, targetHeight, format);
+
+  const scale = Math.min(
+    maxWidth / originalWidth,
+    maxHeight / originalHeight,
+    1
+  );
+
+
+  return resizeAndConvert(
+    img,
+    Math.round(originalWidth * scale),
+    Math.round(originalHeight * scale),
+    determineTargetFormat(file)
+  );
 }
 
 function resizeAndConvert(img, width, height, format) {
-  return new Promise(resolve => {
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext('2d');
-    ctx.drawImage(img, 0, 0, width, height);
-    canvas.toBlob(resolve, format, format === 'image/jpeg' ? 0.9 : 1);
-  });
+
+    return new Promise(resolve => {
+
+        const canvas = document.createElement("canvas");
+
+        canvas.width = width;
+        canvas.height = height;
+
+        const ctx = canvas.getContext("2d");
+
+        ctx.drawImage(
+            img,
+            0,
+            0,
+            width,
+            height
+        );
+
+
+        const quality =
+            format === "image/jpeg"
+                ? Number(jpgQuality.value) / 100
+                : 1;
+
+
+        canvas.toBlob(
+            resolve,
+            format,
+            quality
+        );
+
+    });
+
 }
 
 function autoDownloadBlob(blob, filename) {
@@ -205,4 +298,25 @@ function loadImage(src) {
     img.onerror = reject;
     img.src = src;
   });
+}
+
+async function loadPSD(file) {
+
+  const buffer = await file.arrayBuffer();
+
+  const psd = readPsd(buffer, {
+    skipLayerImageData: true,
+    skipCompositeImageData: false
+  });
+
+
+  if (!psd.canvas) {
+    throw new Error(
+      "PSD has no composite image data"
+    );
+  }
+
+
+  return psd.canvas;
+
 }
